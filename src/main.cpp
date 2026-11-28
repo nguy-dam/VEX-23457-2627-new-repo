@@ -3,7 +3,7 @@
 #include "pros/abstract_motor.hpp"
 #include "pros/imu.hpp"
 #include "pros/motor_group.hpp"
-#include "pros/motors.hpp"
+#include "robotConfig.hpp"
 
 /**
  * A callback function for LLEMU's center button.
@@ -36,6 +36,40 @@ lemlib::Drivetrain drivetrain(&leftMg, // left motor group
 pros::IMU imu(21);
 pros::Rotation horRot(15); //Related to line 52, fixing required
 
+lemlib::TrackingWheel horTracking(&horRot, lemlib::Omniwheel::NEW_2, -2.76);
+
+lemlib::OdomSensors sensors(nullptr,      // vertical tracking wheel 1 (none, uses drive motors)
+                            nullptr,      // vertical tracking wheel 2
+                            &horTracking, // horizontal tracking wheel 1
+                            nullptr,      // horizontal tracking wheel 2
+                            &imu          // inertial sensor
+);
+
+//PID
+lemlib::ControllerSettings linearController(10,  // proportional gain (kP)
+                                            0,   // integral gain (kI)
+                                            3,   // derivative gain (kD)
+                                            3,   // anti windup
+                                            1,   // small error range, in inches
+                                            100, // small error range timeout, in milliseconds
+                                            3,   // large error range, in inches
+                                            500, // large error range timeout, in milliseconds
+                                            20   // maximum acceleration (slew)
+);
+
+lemlib::ControllerSettings angularController(2,   // proportional gain (kP)
+                                             0,   // integral gain (kI)
+                                             10,  // derivative gain (kD)
+                                             3,   // anti windup
+                                             1,   // small error range, in degrees
+                                             100, // small error range timeout, in milliseconds
+                                             3,   // large error range, in degrees
+                                             500, // large error range timeout, in milliseconds
+                                             0    // maximum acceleration (slew)
+);
+
+lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors);
+
 /**
  * Runs initialization code. This occurs as soon as the program is started.
  *
@@ -47,10 +81,19 @@ void initialize() {
 	pros::lcd::set_text(1, "Hello PROS User!");
 
 	pros::lcd::register_btn1_cb(on_center_button);
-	while (true)
-	{
-		horRot.get_position();
-	}
+	chassis.calibrate(); // calibrate sensors (IMU + tracking wheel)
+
+	// print position to the brain screen in a separate task,
+	// so initialize() can return and opcontrol/autonomous can start
+	pros::Task screenTask([&]() {
+		while (true) {
+			pros::lcd::print(3, "X: %f", chassis.getPose().x);
+			pros::lcd::print(4, "Y: %f", chassis.getPose().y);
+			pros::lcd::print(5, "Theta: %f", chassis.getPose().theta);
+			pros::lcd::print(6, "HorRot: %d", horRot.get_position());
+			pros::delay(20);
+		}
+	});
 }
 
 /**
@@ -97,22 +140,45 @@ void autonomous() {}
  * operator control task will be stopped. Re-enabling the robot will restart the
  * task, not resume it from where it left off.
  */
+pros::Controller master(pros::E_CONTROLLER_MASTER);
+
 void opcontrol() {
-	pros::Controller master(pros::E_CONTROLLER_MASTER);
-	pros::MotorGroup left_mg({1, -2, 3});    // Creates a motor group with forwards ports 1 & 3 and reversed port 2
-	pros::MotorGroup right_mg({-4, 5, -6});  // Creates a motor group with forwards port 5 and reversed ports 4 & 6
+    // loop forever
+    while (true) {
+        // get left y and right x positions
+        int leftY = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
+        int rightX = -master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 
+        // move the robot
+        chassis.arcade(leftY, rightX);
 
-	while (true) {
-		pros::lcd::print(0, "%d %d %d", (pros::lcd::read_buttons() & LCD_BTN_LEFT) >> 2,
-		                 (pros::lcd::read_buttons() & LCD_BTN_CENTER) >> 1,
-		                 (pros::lcd::read_buttons() & LCD_BTN_RIGHT) >> 0);  // Prints status of the emulated screen LCDs
+		if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R1))
+		{
+			cascadeUp();
+		} 
+		else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
+		{
+			cascadeDown();
+		} 
+		else
+		{
+			cascade.move_voltage(0);
+		}
 
-		// Arcade control scheme
-		int dir = master.get_analog(ANALOG_LEFT_Y);    // Gets amount forward/backward from left joystick
-		int turn = master.get_analog(ANALOG_RIGHT_X);  // Gets the turn left/right from right joystick
-		left_mg.move(dir - turn);                      // Sets left motor voltage
-		right_mg.move(dir + turn);                     // Sets right motor voltage
-		pros::delay(20);                               // Run for 20 ms then update
-	}
+		if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1))
+		{
+			ToggleClampOn();
+		}
+
+		if (master.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+			flipMan();
+		}
+		else
+		{
+			flipManStop();
+		}
+
+        // delay to save resources
+        pros::delay(25);
+    }
 }
