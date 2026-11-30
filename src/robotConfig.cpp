@@ -12,6 +12,13 @@ pros::MotorGroup hand1({4, -3}, pros::v5::MotorGears::green,
                          
 pros::adi::Pneumatics clamp('A', false); // REMOVE THIS LINE ENTIRELY From robotAuto.cpp!
 
+// Brake modes must be set inside a function (C++ doesn't allow calls at file level).
+// Called from initialize() in main.cpp.
+void setBrakeModes() {
+  cascade.set_brake_mode(pros::v5::MotorBrake::hold);
+  hand.set_brake_mode(pros::v5::MotorBrake::brake);
+  hand1.set_brake_mode(pros::v5::MotorBrake::hold);
+}
 
 //Manual functions
 void cascadeUp() { cascade.move_voltage(12000); }
@@ -43,3 +50,17 @@ void flipManStop()
   hand1.move_voltage(0);
 }
 
+// Auto functions
+void cascadeWaitUp(int tim)
+{
+  cascade.move_voltage(12000);
+  pros::delay(tim);
+  cascade.move_voltage(0);
+}
+
+void cascadeWaitDown(int tim)
+{
+  cascade.move_voltage(-12000);
+  pros::delay(tim);
+  cascade.move_voltage(0);
+}

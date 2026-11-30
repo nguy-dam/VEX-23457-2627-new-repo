@@ -2,6 +2,7 @@
 #include "lemlib/api.hpp" // IWYU pragma: keep
 #include "pros/abstract_motor.hpp"
 #include "pros/imu.hpp"
+#include "pros/misc.h"
 #include "pros/motor_group.hpp"
 #include "robotConfig.hpp"
 
@@ -46,7 +47,7 @@ lemlib::OdomSensors sensors(nullptr,      // vertical tracking wheel 1 (none, us
 );
 
 //PID
-lemlib::ControllerSettings linearController(10,  // proportional gain (kP)
+lemlib::ControllerSettings linearController(8,  // proportional gain (kP)
                                             0,   // integral gain (kI)
                                             3,   // derivative gain (kD)
                                             3,   // anti windup
@@ -68,7 +69,19 @@ lemlib::ControllerSettings angularController(2,   // proportional gain (kP)
                                              0    // maximum acceleration (slew)
 );
 
-lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors);
+lemlib::ExpoDriveCurve
+    steer_curve(3,    // joystick deadband out of 127
+                10,   // minimum output where drivetrain will move out of 127
+                1.017 // expo curve gain
+    );
+
+lemlib::ExpoDriveCurve
+    throttle_curve(3,    // joystick deadband out of 127
+                   10,   // minimum output where drivetrain will move out of 127
+                   1.021 // expo curve gain - fix by driver
+    );
+
+lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors, &throttle_curve, &steer_curve);
 
 /**
  * Runs initialization code. This occurs as soon as the program is started.
@@ -81,7 +94,8 @@ void initialize() {
 	pros::lcd::set_text(1, "Hello PROS User!");
 
 	pros::lcd::register_btn1_cb(on_center_button);
-	chassis.calibrate(); // calibrate sensors (IMU + tracking wheel)
+	chassis.calibrate();
+	setBrakeModes();
 
 	// print position to the brain screen in a separate task,
 	// so initialize() can return and opcontrol/autonomous can start
@@ -125,7 +139,25 @@ void competition_initialize() {}
  * will be stopped. Re-enabling the robot will restart the task, not re-start it
  * from where it left off.
  */
-void autonomous() {}
+
+ASSET(path_jerryio_txt); // The path jerry file path. Details in notebook
+
+void autonomous() {
+	leftMg.set_brake_mode_all(pros::v5::MotorBrake::brake);
+	rightMg.set_brake_mode_all(pros::v5::MotorBrake::brake);
+
+	// TUNING PID STAGE
+	chassis.setPose(0,62.5,180);
+	cascadeWaitUp(250);
+	chassis.moveToPoint(17, 47, 2000);
+	chassis.moveToPoint(8,47,2000, {.forwards = false});
+	chassis.moveToPoint(21, 30, 2000);
+	cascadeWaitDown(250);
+	// AFTER PID TUNE
+	// chassis.follow(path_jerryio_txt, 15, 2000, true); //look ahead need tuning
+	// khoi.vu18236@wellspringsaigon.edu.vn Google History 5:16PM 28/11/2026 for actions in between
+	
+}
 
 /**
  * Runs the operator control code. This function will be started in its own task
@@ -143,6 +175,12 @@ void autonomous() {}
 pros::Controller master(pros::E_CONTROLLER_MASTER);
 
 void opcontrol() {
+    // chassis back to default (coast) for driver control.
+    // Done here and not at the end of autonomous(), because the field kills the
+    // autonomous task when time runs out, so code at its end might never run.
+    leftMg.set_brake_mode_all(pros::v5::MotorBrake::coast);
+    rightMg.set_brake_mode_all(pros::v5::MotorBrake::coast);
+
     // loop forever
     while (true) {
         // get left y and right x positions
@@ -170,7 +208,7 @@ void opcontrol() {
 			ToggleClampOn();
 		}
 
-		if (master.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+		if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
 			flipMan();
 		}
 		else
