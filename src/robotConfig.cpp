@@ -4,8 +4,9 @@
 
 pros::MotorGroup cascade({19, -20}, pros::v5::MotorGears::blue,
                          pros::v5::MotorUnits::rotations);
-pros::MotorGroup hand({4, -3}, pros::v5::MotorGears::green,
+pros::Motor hand0(4, pros::v5::MotorGears::green,
                     pros::v5::MotorUnits::rotations);
+pros::Motor hand2(-3, pros::v5::MotorGears::green, pros::v5::MotorUnits::rotations);
 
 pros::MotorGroup hand1({4, -3}, pros::v5::MotorGears::green,
                     pros::v5::MotorUnits::rotations);
@@ -16,7 +17,7 @@ pros::adi::Pneumatics clamp('A', false); // REMOVE THIS LINE ENTIRELY From robot
 // Called from initialize() in main.cpp.
 void setBrakeModes() {
   cascade.set_brake_mode(pros::v5::MotorBrake::hold);
-  hand.set_brake_mode(pros::v5::MotorBrake::brake);
+  hand0.set_brake_mode(pros::v5::MotorBrake::brake);
   hand1.set_brake_mode(pros::v5::MotorBrake::hold);
 }
 
@@ -48,6 +49,11 @@ void flipMan()
 void flipManStop()
 {
   hand1.move_voltage(0);
+}
+
+void flipAuto()
+{
+  hand0.move_relative(-360, 200);
 }
 
 // Auto functions

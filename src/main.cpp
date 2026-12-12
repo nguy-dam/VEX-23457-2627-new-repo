@@ -148,11 +148,40 @@ void autonomous() {
 
 	// TUNING PID STAGE
 	chassis.setPose(0,62.5,180);
-	cascadeWaitUp(250);
-	chassis.moveToPoint(17, 47, 2000);
-	chassis.moveToPoint(8,47,2000, {.forwards = false});
-	chassis.moveToPoint(21, 30, 2000);
-	cascadeWaitDown(250);
+	
+	
+
+	// cascadeWaitUp(500); // initiation
+	// // taking pin, cup 1
+	// chassis.moveToPoint(0, 47, 2500);
+	// chassis.moveToPoint(17, 47, 2500);
+	// chassis.waitUntilDone();
+	// clamp.retract();
+	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
+	// cascadeWaitDown(500);
+
+	// chassis.moveToPoint(20.56, 29, 2500);
+	// chassis.waitUntilDone();
+	// clamp.extend();
+	// pros::delay(700);
+	// cascadeWaitUp(1000);
+	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
+	// chassis.turnToPoint(17,47, 2000);
+	// chassis.moveToPoint(17, 47, 2500);
+	// cascadeWaitDown(500);
+	// clamp.retract();
+
+	// chassis.moveToPoint(8, 47, 2500, {.fowards = false});
+	// cascadeWaitDown(500);
+	// chassis.moveToPoint(18.493, 58.262, 2500);
+	// chassis.moveToPoint(28.651, 57.677, 2500);
+	// clamp.extend();
+	// chassis.waitUntilDone();
+	// cascadeWaitUp(1500);
+	// chassis.moveToPoint(30.558, 47, 2500);
+	// cascadeWaitDown(500);
+	// clamp.retract();
+
 	// AFTER PID TUNE
 	// chassis.follow(path_jerryio_txt, 15, 2000, true); //look ahead need tuning
 	// khoi.vu18236@wellspringsaigon.edu.vn Google History 5:16PM 28/11/2026 for actions in between

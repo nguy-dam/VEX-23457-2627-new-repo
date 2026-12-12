@@ -20,3 +20,4 @@ void flipManStop();
 // auto functions
 void cascadeWaitUp(int tim);
 void cascadeWaitDown(int tim);
+void flipAuto();
