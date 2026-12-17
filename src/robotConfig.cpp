@@ -2,23 +2,21 @@
 #include "lemlib/api.hpp" // IWYU pragma: keep
 #include "pros/motor_group.hpp"
 
-pros::MotorGroup cascade({19, -20}, pros::v5::MotorGears::blue,
+pros::MotorGroup cascade({19, -20, -2}, pros::v5::MotorGears::blue,
                          pros::v5::MotorUnits::rotations);
-pros::Motor hand0(4, pros::v5::MotorGears::green,
-                    pros::v5::MotorUnits::rotations);
-pros::Motor hand2(-3, pros::v5::MotorGears::green, pros::v5::MotorUnits::rotations);
+pros::MotorGroup hand({4,-3}, pros::v5::MotorGears::green, pros::v5::MotorUnits::rotations);
+pros::Motor handOnce(4, pros::v5::MotorGears::green, pros::v5::MotorUnits::rotations);
 
-pros::MotorGroup hand1({4, -3}, pros::v5::MotorGears::green,
-                    pros::v5::MotorUnits::rotations);
-                         
+pros::Motor outintake(-1, pros::v5::MotorGears::green, pros::v5::MotorUnits::rotations);
+                    
 pros::adi::Pneumatics clamp('A', false); // REMOVE THIS LINE ENTIRELY From robotAuto.cpp!
+
 
 // Brake modes must be set inside a function (C++ doesn't allow calls at file level).
 // Called from initialize() in main.cpp.
 void setBrakeModes() {
   cascade.set_brake_mode(pros::v5::MotorBrake::hold);
-  hand0.set_brake_mode(pros::v5::MotorBrake::brake);
-  hand1.set_brake_mode(pros::v5::MotorBrake::hold);
+  hand.set_brake_mode(pros::v5::MotorBrake::brake);
 }
 
 //Manual functions
@@ -41,19 +39,29 @@ void ToggleClampOn() {
   }
 }
 
+void outintakeOn()
+{
+  outintake.move_voltage(12000);
+}
+
+void outintakeOff()
+{
+  outintake.move_voltage(0);
+}
+
 void flipMan()
 {
-  hand1.move_voltage(-12000);
+  hand.move_voltage(-12000);
 }
 
 void flipManStop()
 {
-  hand1.move_voltage(0);
+  hand.move_voltage(0);
 }
 
 void flipAuto()
 {
-  hand0.move_relative(-360, 200);
+  handOnce.move_relative(-360, 200);
 }
 
 // Auto functions

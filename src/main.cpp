@@ -36,8 +36,12 @@ lemlib::Drivetrain drivetrain(&leftMg, // left motor group
 
 pros::IMU imu(21);
 pros::Rotation horRot(15); //Related to line 52, fixing required
+//pros::Optical optical(8 , pros::E_OPTICAL_MODE_RGB);
+
+//pros::Rotation verRot(13); 
 
 lemlib::TrackingWheel horTracking(&horRot, lemlib::Omniwheel::NEW_2, -2.76);
+//lemlib::TrackingWheel verTracking(&verRot, lemlib::Omniwheel::NEW_325, -1);
 
 lemlib::OdomSensors sensors(nullptr,      // vertical tracking wheel 1 (none, uses drive motors)
                             nullptr,      // vertical tracking wheel 2
@@ -47,25 +51,25 @@ lemlib::OdomSensors sensors(nullptr,      // vertical tracking wheel 1 (none, us
 );
 
 //PID
-lemlib::ControllerSettings linearController(8,  // proportional gain (kP)
+lemlib::ControllerSettings linearController(12,  // proportional gain (kP)
                                             0,   // integral gain (kI)
-                                            3,   // derivative gain (kD)
-                                            3,   // anti windup
-                                            1,   // small error range, in inches
-                                            100, // small error range timeout, in milliseconds
-                                            3,   // large error range, in inches
-                                            500, // large error range timeout, in milliseconds
-                                            20   // maximum acceleration (slew)
+                                            35,   // derivative gain (kD)
+                                            0,   // anti windup
+                                            0,   // small error range, in inches
+                                            0, // small error range timeout, in milliseconds
+                                            0,   // large error range, in inches
+                                            0, // large error range timeout, in milliseconds
+                                            0   // maximum acceleration (slew)
 );
 
-lemlib::ControllerSettings angularController(2,   // proportional gain (kP)
+lemlib::ControllerSettings angularController(10,   // proportional gain (kP)
                                              0,   // integral gain (kI)
-                                             10,  // derivative gain (kD)
-                                             3,   // anti windup
-                                             1,   // small error range, in degrees
-                                             100, // small error range timeout, in milliseconds
-                                             3,   // large error range, in degrees
-                                             500, // large error range timeout, in milliseconds
+                                             0,  // derivative gain (kD)
+                                             0,   // anti windup
+                                             0,   // small error range, in degrees
+                                             0, // small error range timeout, in milliseconds
+                                             0,   // large error range, in degrees
+                                             0, // large error range timeout, in milliseconds
                                              0    // maximum acceleration (slew)
 );
 
@@ -148,13 +152,14 @@ void autonomous() {
 
 	// TUNING PID STAGE
 	chassis.setPose(0,62.5,180);
-	
-	
 
+	flipAuto();
+	
 	// cascadeWaitUp(500); // initiation
 	// // taking pin, cup 1
-	// chassis.moveToPoint(0, 47, 2500);
-	// chassis.moveToPoint(17, 47, 2500);
+	// // chassis.moveToPoint(0, 10, 2500);
+	chassis.moveToPoint(0,39.5, 2500);
+	chassis.turnToHeading(90, 2500);
 	// chassis.waitUntilDone();
 	// clamp.retract();
 	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
@@ -171,7 +176,7 @@ void autonomous() {
 	// cascadeWaitDown(500);
 	// clamp.retract();
 
-	// chassis.moveToPoint(8, 47, 2500, {.fowards = false});
+	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
 	// cascadeWaitDown(500);
 	// chassis.moveToPoint(18.493, 58.262, 2500);
 	// chassis.moveToPoint(28.651, 57.677, 2500);

@@ -5,7 +5,6 @@
 
 extern pros::MotorGroup cascade;
 extern pros::MotorGroup hand;
-extern pros::MotorGroup hand1;
 extern pros::adi::Pneumatics clamp;
 
 void setBrakeModes();
