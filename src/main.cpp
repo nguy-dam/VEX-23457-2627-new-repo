@@ -22,6 +22,8 @@ void on_center_button() {
 	}
 }
 
+std::string teamColor = "red"; // default to red, change in autonomous() if needed
+
 pros::MotorGroup leftMg({13,14}, pros::v5::MotorGear::blue);
 pros::MotorGroup rightMg({-11,-12}, pros::v5::MotorGear::blue);
 
@@ -36,7 +38,6 @@ lemlib::Drivetrain drivetrain(&leftMg, // left motor group
 
 pros::IMU imu(21);
 pros::Rotation horRot(15); //Related to line 52, fixing required
-//pros::Optical optical(8 , pros::E_OPTICAL_MODE_RGB);
 
 //pros::Rotation verRot(13); 
 
@@ -55,7 +56,7 @@ lemlib::ControllerSettings linearController(12,  // proportional gain (kP)
                                             0,   // integral gain (kI)
                                             35,   // derivative gain (kD)
                                             0,   // anti windup
-                                            0,   // small error range, in inches
+                                            0.5,   // small error range, in inches
                                             0, // small error range timeout, in milliseconds
                                             0,   // large error range, in inches
                                             0, // large error range timeout, in milliseconds
@@ -64,9 +65,9 @@ lemlib::ControllerSettings linearController(12,  // proportional gain (kP)
 
 lemlib::ControllerSettings angularController(10,   // proportional gain (kP)
                                              0,   // integral gain (kI)
-                                             0,  // derivative gain (kD)
+                                             35,  // derivative gain (kD)
                                              0,   // anti windup
-                                             0,   // small error range, in degrees
+                                             0.5,   // small error range, in degrees
                                              0, // small error range timeout, in milliseconds
                                              0,   // large error range, in degrees
                                              0, // large error range timeout, in milliseconds
@@ -100,18 +101,11 @@ void initialize() {
 	pros::lcd::register_btn1_cb(on_center_button);
 	chassis.calibrate();
 	setBrakeModes();
+	optical.set_led_pwm(100);
 
 	// print position to the brain screen in a separate task,
 	// so initialize() can return and opcontrol/autonomous can start
-	pros::Task screenTask([&]() {
-		while (true) {
-			pros::lcd::print(3, "X: %f", chassis.getPose().x);
-			pros::lcd::print(4, "Y: %f", chassis.getPose().y);
-			pros::lcd::print(5, "Theta: %f", chassis.getPose().theta);
-			pros::lcd::print(6, "HorRot: %d", horRot.get_position());
-			pros::delay(20);
-		}
-	});
+	
 }
 
 /**
@@ -151,30 +145,51 @@ void autonomous() {
 	rightMg.set_brake_mode_all(pros::v5::MotorBrake::brake);
 
 	// TUNING PID STAGE
+	leftMg.set_brake_mode_all(pros::v5::MotorBrake::brake);
+	rightMg.set_brake_mode_all(pros::v5::MotorBrake::brake);
+
+	// TUNING PID STAGE
+	
 	chassis.setPose(0,62.5,180);
 
-	flipAuto();
-	
-	// cascadeWaitUp(500); // initiation
-	// // taking pin, cup 1
-	// // chassis.moveToPoint(0, 10, 2500);
-	chassis.moveToPoint(0,39.5, 2500);
-	chassis.turnToHeading(90, 2500);
-	// chassis.waitUntilDone();
-	// clamp.retract();
-	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
-	// cascadeWaitDown(500);
+	flipper(teamColor);
+	pros::delay(500);
+	flipStop();
 
-	// chassis.moveToPoint(20.56, 29, 2500);
+	cascadeWaitUp(500);
+
+	//field near
+	// chassis.setPose(0,62.5,180);
+	// chassis.moveToPoint(0, 60, 2500);
+	// chassis.turnToHeading(270, 1500);
+	// chassis.moveToPoint(-18,60.5, 1000);
 	// chassis.waitUntilDone();
+	// cascadeWaitDown(100);
 	// clamp.extend();
-	// pros::delay(700);
-	// cascadeWaitUp(1000);
-	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
-	// chassis.turnToPoint(17,47, 2000);
-	// chassis.moveToPoint(17, 47, 2500);
-	// cascadeWaitDown(500);
-	// clamp.retract();
+	// pros::delay(500);
+	// chassis.moveToPoint(-8, 49, 2500, {.forwards = false});
+
+	// field far
+	chassis.moveToPoint(0,49, 1000);
+	chassis.turnToPoint(17, 50, 1500);
+	chassis.moveToPoint(18,49.5, 1000);
+	chassis.waitUntilDone();
+	cascadeWaitDown(100);
+	clamp.extend();
+	pros::delay(500);
+	chassis.moveToPoint(8, 49, 2500, {.forwards = false});
+
+	chassis.turnToPoint(26, 29, 2500);
+	chassis.moveToPoint(26, 27, 2500, {.minSpeed = 30});
+	chassis.waitUntilDone();
+	clamp.retract();
+	pros::delay(500);
+	cascadeWaitUp(1000);
+	chassis.moveToPoint(8, 50, 2500, {.forwards = false});
+	chassis.turnToPoint(17,55, 2000);
+	chassis.moveToPoint(17,49, 2500);
+	cascadeWaitDown(500);
+	clamp.retract();
 
 	// chassis.moveToPoint(8, 47, 2500, {.forwards = false});
 	// cascadeWaitDown(500);
@@ -215,6 +230,17 @@ void opcontrol() {
     leftMg.set_brake_mode_all(pros::v5::MotorBrake::coast);
     rightMg.set_brake_mode_all(pros::v5::MotorBrake::coast);
 
+	pros::Task screenTask([&]() {
+		while (true) {
+			pros::lcd::print(7, "Color: %f", optical.get_hue());
+			pros::lcd::print(3, "X: %f", chassis.getPose().x);
+			pros::lcd::print(4, "Y: %f", chassis.getPose().y);
+			pros::lcd::print(5, "Theta: %f", chassis.getPose().theta);
+			pros::lcd::print(6, "HorRot: %d", horRot.get_position());
+			pros::delay(20);
+		}
+	});
+
     // loop forever
     while (true) {
         // get left y and right x positions
@@ -243,11 +269,11 @@ void opcontrol() {
 		}
 
 		if (master.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
-			flipMan();
+			flipper(teamColor);
 		}
 		else
 		{
-			flipManStop();
+			flipStop();
 		}
 
         // delay to save resources
